@@ -81,6 +81,10 @@ export interface ClientListItem {
   contactName: string | null;
   email: string;
   status: string | null;
+  // --- ADD THESE TO MATCH YOUR SCREENSHOT ---
+  phoneNumber?: string | null; 
+  address?: string | null;
+  createdAt: string
 }
 
 export interface VehiculeListItem {
