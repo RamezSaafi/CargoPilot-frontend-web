@@ -120,6 +120,7 @@ export interface MissionListItem {
     client: { companyName: string } | null;
     chauffeurDepart: { utilisateur: { fullName: string } } | null;
     vehiculeDepart: { immatriculation: string; marque: string | null } | null;
+    createdAt: string;
 }
 
 export interface ContactMessage {
@@ -182,9 +183,34 @@ export interface ChauffeurDetail {
   birthDate: string | null;
   address: string | null;
   profilePictureUrl: string | null;
-  licenseNumber: string | null;
-  // ... all other primitive fields from the Chauffeur model ...
   
+  // --- Administrative / License Info ---
+  licenseNumber: string | null;
+  licenseCategory: string | null;      // e.g., "C", "CE"
+  licenseIssueDate: string | null;
+  driverCardValidity: string | null;   // e.g., Expiration date of driver card
+  tachographNumber: string | null;
+  
+  // --- Medical & Safety ---
+  medicalExamDate: string | null;
+  medicalExamResult: 'Apte' | 'Inapte' | null;
+  
+  // --- HR / Contract Info ---
+  contractType: string | null;         // e.g., "CDI", "CDD"
+  contractStartDate: string | null;
+  salaryDetails: string | null;
+  workHours: string | null;            // e.g., "35h", "Variable"
+  
+  // --- Status & Performance ---
+  currentStatus: string | null;        // e.g., "En mission", "Disponible"
+  performance: string | null;          // e.g., "4.8/5"
+
+  // --- Meta ---
+  createdAt: string;
+  updatedAt: string;
+  utilisateurId: string;
+
+  // --- Relations ---
   utilisateur: Utilisateur;
   documents: DocumentChauffeur[];
   formations: Formation[];

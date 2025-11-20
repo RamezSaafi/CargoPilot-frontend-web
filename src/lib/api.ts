@@ -25,8 +25,11 @@ export type CreateContactMessageDto = { name: string; email: string; message: st
 export type UpdateCarteDto = { cardNumber?: string; cardType?: 'gazole' | 'peage'; status?: 'Active' | 'Inactive'; expirationDate?: string; chauffeurId?: number | null; };
 export type CreateCarteDto = { cardNumber: string; cardType: 'gazole' | 'peage'; status: 'Active' | 'Inactive'; expirationDate?: string; chauffeurId?: number; };
 export type UpdateMessageStatusDto = { status: 'Nouveau' | 'Lu'; };
-
-
+export type CreateSousAdminDto = {
+  email: string;
+  password: string;
+  fullName: string;
+};
 // --- The Main API Service Object ---
 export const api = {
   // === Dashboard Module ===
@@ -37,7 +40,10 @@ export const api = {
   // === Users Module ===
   users: {
     list: (): Promise<UserListItem[]> => apiClient.get('/admin/users').then(res => res.data),
-    createSousAdmin: (data: any): Promise<Utilisateur> => apiClient.post('/admin/users/sous-admin', data).then(res => res.data),
+    // NEW: Get single user by ID
+    getById: (id: string): Promise<Utilisateur> => apiClient.get(`/admin/users/${id}`).then(res => res.data),
+    createSousAdmin: (data: CreateSousAdminDto): Promise<Utilisateur> => apiClient.post('/admin/users/sous-admin', data).then(res => res.data),
+    update: (id: string, data: Partial<CreateSousAdminDto>): Promise<Utilisateur> => apiClient.patch(`/admin/users/${id}`, data).then(res => res.data),
     updateStatus: (id: string, data: UpdateUserStatusDto): Promise<Utilisateur> => apiClient.patch(`/admin/users/${id}/status`, data).then(res => res.data),
     updateMyPassword: (data: UpdateMyPasswordDto): Promise<{ message: string }> => apiClient.patch('/admin/users/me/password', data).then(res => res.data),
   },
@@ -63,6 +69,7 @@ export const api = {
     addFormation: (chauffeurId: number, data: CreateFormationDto): Promise<Formation> => apiClient.post(`/admin/chauffeurs/${chauffeurId}/formations`, data).then(res => res.data),
     addIncident: (chauffeurId: number, data: CreateIncidentDto): Promise<Incident> => apiClient.post(`/admin/chauffeurs/${chauffeurId}/incidents`, data).then(res => res.data),
     getMyProfile: (): Promise<ChauffeurDetail> => apiClient.get('/mobile/chauffeurs/me').then(res => res.data),
+    remove: (id: number): Promise<void> => apiClient.delete(`/admin/chauffeurs/${id}`).then(res => res.data), 
   },
 
   // === Clients Module ===

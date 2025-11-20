@@ -1,101 +1,121 @@
 'use client';
 
-import { useForm, SubmitHandler } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
+import { useMutation } from '@tanstack/react-query';
+import { api } from '@/lib/api';
 import { toast } from 'sonner';
-import apiClient from '@/lib/apiClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Loader2, Send } from 'lucide-react';
 
-// Define a TypeScript type for our form data for type safety
-type FormValues = {
+type ContactFormValues = {
   name: string;
   email: string;
   message: string;
 };
 
 export default function ContactForm() {
-  // Initialize react-hook-form. It handles state, validation, and submission.
   const {
     register,
     handleSubmit,
     reset,
-    formState: { errors, isSubmitting }, // We get useful state like errors and submission status
-  } = useForm<FormValues>();
+    formState: { errors },
+  } = useForm<ContactFormValues>();
 
-  // This is the function that will be called when the form is submitted successfully
-  const onSubmit: SubmitHandler<FormValues> = async (data) => {
-    try {
-      // Use our pre-configured apiClient to send the form data to the backend.
-      // The endpoint '/contact' matches the public controller we created in NestJS.
-      await apiClient.post('/contact', data);
-      
-      // If the API call is successful, show a success toast.
-      toast.success("Message Sent!", {
-        description: "Thank you for contacting us. We will get back to you shortly.",
+  // Use React Query mutation for handling the API call
+  const mutation = useMutation({
+    mutationFn: (data: ContactFormValues) => api.contact.submit(data),
+    onSuccess: () => {
+      toast.success("Message envoyé avec succès !", {
+        description: "Notre équipe vous recontactera très prochainement.",
       });
-
-      // Clear the form fields after a successful submission.
-      reset();
-
-    } catch (error: any) {
-      // If the API call fails, show an error toast.
-      const errorMessage = error.response?.data?.message || 'An unexpected error occurred. Please try again.';
-      toast.error("Submission Failed", {
-        description: errorMessage,
+      reset(); // Clear the form
+    },
+    onError: (error: any) => {
+      console.error(error);
+      toast.error("Échec de l'envoi", {
+        description: error.response?.data?.message || "Une erreur est survenue. Veuillez réessayer.",
       });
-    }
+    },
+  });
+
+  const onSubmit = (data: ContactFormValues) => {
+    mutation.mutate(data);
   };
 
   return (
-    // The `handleSubmit` function from the library wraps our `onSubmit` function.
-    // It prevents the default browser form submission and handles validation first.
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      <div className="grid w-full items-center gap-1.5">
-        <Label htmlFor="name">Nom</Label>
-        {/* The `register` function links this input to the form state and validation rules */}
-        <Input 
-          id="name" 
-          placeholder="Votre nom complet"
-          {...register('name', { required: 'Your name is required.' })} 
-        />
-        {/* Display an error message if the 'name' field fails validation */}
-        {errors.name && <p className="text-sm text-red-600">{errors.name.message}</p>}
-      </div>
+    <form 
+      onSubmit={handleSubmit(onSubmit)} 
+      className="bg-white p-8 rounded-2xl shadow-xl border border-gray-100 relative overflow-hidden"
+    >
+      {/* Decorative background blob */}
+      <div className="absolute top-0 right-0 -mt-10 -mr-10 w-32 h-32 bg-blue-50 rounded-full blur-2xl opacity-50 pointer-events-none"></div>
 
-      <div className="grid w-full items-center gap-1.5">
-        <Label htmlFor="email">Email</Label>
-        <Input 
-          id="email" 
-          type="email"
-          placeholder="your.email@example.com"
-          {...register('email', { 
-            required: 'Your email is required.',
-            pattern: {
-              value: /^\S+@\S+$/i,
-              message: "Please enter a valid email address."
-            }
-          })} 
-        />
-        {errors.email && <p className="text-sm text-red-600">{errors.email.message}</p>}
-      </div>
+      <div className="space-y-5 relative z-10">
+        
+        {/* Name Field */}
+        <div className="space-y-2">
+          <Label htmlFor="name" className="text-gray-700 font-medium">Nom complet</Label>
+          <Input 
+            id="name" 
+            placeholder="Votre nom"
+            className="bg-gray-50 border-gray-200 focus:bg-white transition-all"
+            {...register('name', { required: 'Ce champ est requis.' })} 
+          />
+          {errors.name && <p className="text-sm text-red-500">{errors.name.message}</p>}
+        </div>
 
-      <div className="grid w-full items-center gap-1.5">
-        <Label htmlFor="message">Message</Label>
-        <Textarea 
-          id="message" 
-          placeholder="How can we help you?"
-          rows={5} 
-          {...register('message', { required: 'A message is required.' })} 
-        />
-        {errors.message && <p className="text-sm text-red-600">{errors.message.message}</p>}
-      </div>
+        {/* Email Field */}
+        <div className="space-y-2">
+          <Label htmlFor="email" className="text-gray-700 font-medium">Email professionnel</Label>
+          <Input 
+            id="email" 
+            type="email"
+            placeholder="nom@entreprise.com"
+            className="bg-gray-50 border-gray-200 focus:bg-white transition-all"
+            {...register('email', { 
+              required: 'Ce champ est requis.',
+              pattern: {
+                value: /^\S+@\S+$/i,
+                message: "Veuillez entrer une adresse email valide."
+              }
+            })} 
+          />
+          {errors.email && <p className="text-sm text-red-500">{errors.email.message}</p>}
+        </div>
 
-      {/* The button is automatically disabled while the form is submitting */}
-      <Button type="submit" disabled={isSubmitting} className="w-full">
-        {isSubmitting ? 'Sending...' : 'Submit'}
-      </Button>
+        {/* Message Field */}
+        <div className="space-y-2">
+          <Label htmlFor="message" className="text-gray-700 font-medium">Votre message</Label>
+          <Textarea 
+            id="message" 
+            placeholder="Comment pouvons-nous vous aider ?"
+            rows={5} 
+            className="bg-gray-50 border-gray-200 focus:bg-white transition-all resize-none"
+            {...register('message', { required: 'Ce champ est requis.' })} 
+          />
+          {errors.message && <p className="text-sm text-red-500">{errors.message.message}</p>}
+        </div>
+
+        {/* Submit Button */}
+        <Button 
+          type="submit" 
+          className="w-full bg-blue-600 hover:bg-blue-700 text-lg h-12 font-semibold shadow-md hover:shadow-lg transition-all"
+          disabled={mutation.isPending}
+        >
+          {mutation.isPending ? (
+            <>
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Envoi en cours...
+            </>
+          ) : (
+            <>
+              Envoyer le message <Send className="ml-2 h-4 w-4" />
+            </>
+          )}
+        </Button>
+      </div>
     </form>
   );
 }
