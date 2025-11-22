@@ -46,11 +46,17 @@ export const api = {
     update: (id: string, data: Partial<CreateSousAdminDto>): Promise<Utilisateur> => apiClient.patch(`/admin/users/${id}`, data).then(res => res.data),
     updateStatus: (id: string, data: UpdateUserStatusDto): Promise<Utilisateur> => apiClient.patch(`/admin/users/${id}/status`, data).then(res => res.data),
     updateMyPassword: (data: UpdateMyPasswordDto): Promise<{ message: string }> => apiClient.patch('/admin/users/me/password', data).then(res => res.data),
+     uploadProfilePicture: (file: File): Promise<Utilisateur> => {
+        const formData = new FormData();
+        formData.append('file', file);
+        return apiClient.patch('/admin/users/me/upload-picture', formData).then(res => res.data);
+    },
   },
 
   // === Chauffeurs Module ===
   chauffeurs: {
     list: (params: ApiQueryDto = {}): Promise<PaginatedResponse<ChauffeurListItem>> => apiClient.get('/admin/chauffeurs', { params }).then(res => res.data),
+    listSimple: (): Promise<ChauffeurListItem[]> => apiClient.get('/admin/chauffeurs', { params: { limit: 100 } }).then(res => res.data.data),
     getById: (id: number): Promise<ChauffeurDetail> => apiClient.get(`/admin/chauffeurs/${id}`).then(res => res.data),
     create: (data: CreateChauffeurDto): Promise<ChauffeurDetail> => apiClient.post('/admin/chauffeurs', data).then(res => res.data),
     uploadProfilePicture: (id: number, file: File): Promise<ChauffeurDetail> => {
@@ -125,7 +131,7 @@ export const api = {
     create: (data: CreateCarteDto): Promise<CarteDetail> => apiClient.post('/admin/cartes', data).then(res => res.data),
     update: (id: number, data: UpdateCarteDto): Promise<CarteDetail> => apiClient.patch(`/admin/cartes/${id}`, data).then(res => res.data),
     remove: (id: number): Promise<void> => apiClient.delete(`/admin/cartes/${id}`).then(res => res.data),
-  },
+},
 
   // === Incidents Module ===
   incidents: {

@@ -14,6 +14,7 @@ export interface Utilisateur {
   id: string;
   fullName: string;
   email: string;
+  profilePictureUrl?: string | null;
   userType: 'SousAdmin' | 'Chauffeur';
   status: 'Actif' | 'Inactif';
   createdAt: string;
@@ -182,7 +183,7 @@ export interface ChauffeurDetail {
   chauffeurCode: string;
   birthDate: string | null;
   address: string | null;
-  profilePictureUrl: string | null;
+  
   
   // --- Administrative / License Info ---
   licenseNumber: string | null;

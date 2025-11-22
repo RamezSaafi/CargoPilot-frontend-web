@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
-import AppProviders from '@/providers/AppProviders'; // <-- 1. Import your new wrapper component
+import AppProviders from '@/providers/AppProviders';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -16,9 +16,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    // FIX: Add suppressHydrationWarning here
+    <html lang="en" suppressHydrationWarning>
       <body className={inter.className}>
-        {/* 2. Use the AppProviders component to wrap the children */}
         <AppProviders>
           {children}
         </AppProviders>

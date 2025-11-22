@@ -18,6 +18,8 @@ import {
   FileText,
   Loader2
 } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+
 
 // Helper component defined OUTSIDE the main component is fine
 const InfoRow = ({ label, value, icon }: { label: string, value: string | React.ReactNode, icon?: React.ReactNode }) => (
@@ -64,7 +66,14 @@ export default function ChauffeurDetailsPage() {
         <Button variant="ghost" size="icon" onClick={() => router.back()}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
-        
+        <div className="h-24 w-24">
+    <Avatar className="h-full w-full rounded-full border-4 border-white shadow-lg">
+        <AvatarImage src={chauffeur.utilisateur.profilePictureUrl || ""} />
+        <AvatarFallback className="bg-slate-200 text-4xl font-bold text-slate-500 uppercase">
+            {chauffeur.utilisateur.fullName.charAt(0)}
+        </AvatarFallback>
+    </Avatar>
+</div>
         <div className="h-24 w-24 rounded-full bg-slate-200 flex items-center justify-center text-4xl font-bold text-slate-500 uppercase">
           {chauffeur.utilisateur.fullName.charAt(0)}
         </div>

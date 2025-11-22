@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react'; // Import useState for pagination
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
@@ -14,7 +15,9 @@ import {
   MapPin, 
   Calendar, 
   Truck, 
-  Loader2 
+  Loader2,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import {
   Table,
@@ -29,15 +32,32 @@ export default function ClientDetailsPage() {
   const params = useParams();
   const router = useRouter();
   const clientId = Number(params.id);
+  
+  // State for pagination
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
-  // 1. Fetch Client Detail
-  const { data: client, isLoading, error } = useQuery({
+  // 1. Fetch Client Profile (Profile info only)
+  const { data: client, isLoading: isLoadingClient, error } = useQuery({
     queryKey: ['client', clientId],
     queryFn: () => api.clients.getById(clientId),
-    enabled: !!clientId, // Only fetch if we have an ID
+    enabled: !!clientId,
   });
 
-  if (isLoading) {
+  // 2. Fetch Paginated Missions for this Client
+  // We use the missions list endpoint, filtering by clientId
+  const { data: missionsData, isLoading: isLoadingMissions } = useQuery({
+    queryKey: ['client-missions', clientId, page],
+    queryFn: () => api.missions.listAdmin({ 
+      clientId: clientId, 
+      page: page, 
+      limit: pageSize 
+    }),
+    enabled: !!clientId,
+    placeholderData: (prev) => prev, // Keep data visible while loading next page
+  });
+
+  if (isLoadingClient) {
     return (
       <div className="flex h-[50vh] items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
@@ -48,7 +68,7 @@ export default function ClientDetailsPage() {
   if (error || !client) {
     return (
       <div className="flex flex-col items-center justify-center h-[50vh] gap-4">
-        <p className="text-red-500 font-medium">Erreur serveur.</p>
+        <p className="text-red-500 font-medium">Client introuvable ou erreur serveur.</p>
         <Button variant="outline" onClick={() => router.back()}>
           <ArrowLeft className="mr-2 h-4 w-4" /> Retour
         </Button>
@@ -66,8 +86,11 @@ export default function ClientDetailsPage() {
     }
   };
 
+  // Calculate total pages
+  const totalPages = missionsData ? Math.ceil(missionsData.total / pageSize) : 0;
+
   return (
-    <div className="space-y-8 max-w-7xl mx-auto">
+    <div className="space-y-8 max-w-7xl mx-auto pb-10">
       {/* Header with Back Button */}
       <div className="flex items-center gap-4">
         <Button variant="ghost" size="icon" onClick={() => router.back()}>
@@ -128,7 +151,8 @@ export default function ClientDetailsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-4xl font-bold text-blue-600">
-              {client.missions.length}
+              {/* Use the total from the missions query for accuracy */}
+              {missionsData?.total || 0}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
               Missions réalisées avec CargoPilot
@@ -139,7 +163,14 @@ export default function ClientDetailsPage() {
 
       {/* Bottom Section: Missions History Table */}
       <div className="space-y-4">
-        <h2 className="text-xl font-semibold text-gray-900">Historique des Missions</h2>
+        <div className="flex items-center justify-between">
+            <h2 className="text-xl font-semibold text-gray-900">Historique des Missions</h2>
+            {/* Simple Page Indicator */}
+            <span className="text-sm text-gray-500">
+                Page {page} sur {totalPages || 1}
+            </span>
+        </div>
+        
         <Card>
           <Table>
             <TableHeader>
@@ -152,8 +183,14 @@ export default function ClientDetailsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {client.missions.length > 0 ? (
-                client.missions.map((mission) => (
+              {isLoadingMissions ? (
+                 <TableRow>
+                    <TableCell colSpan={5} className="h-24 text-center">
+                      <div className="flex justify-center"><Loader2 className="h-6 w-6 animate-spin text-gray-400"/></div>
+                    </TableCell>
+                 </TableRow>
+              ) : missionsData && missionsData.data.length > 0 ? (
+                missionsData.data.map((mission) => (
                   <TableRow key={mission.id}>
                     <TableCell className="font-medium">{mission.missionCode}</TableCell>
                     <TableCell>
@@ -185,6 +222,26 @@ export default function ClientDetailsPage() {
             </TableBody>
           </Table>
         </Card>
+
+        {/* Pagination Controls */}
+        <div className="flex items-center justify-end gap-2">
+            <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page === 1 || isLoadingMissions}
+            >
+                <ChevronLeft className="h-4 w-4 mr-1" /> Précédent
+            </Button>
+            <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={!missionsData || page >= totalPages || isLoadingMissions}
+            >
+                Suivant <ChevronRight className="h-4 w-4 ml-1" />
+            </Button>
+        </div>
       </div>
     </div>
   );
